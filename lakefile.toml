@@ -1,0 +1,225 @@
+name = "quantumCapacity"
+version = "0.1.0"
+defaultTargets = ["QuantumCapacity"]
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4.git"
+rev = "69552756cd8a2d2d48763cf7279fd814d6a1224d"
+
+[[lean_lib]]
+name = "QGap"
+srcDir = "QGap"
+allowNonModules = true
+roots = [
+  "QGapActivity",
+  "QGapActivityCaps",
+  "QGapActivityHigh",
+  "QGapActivityMask",
+  "QGapActivityState",
+  "QGapBuild",
+  "QGapCollision",
+  "QGapCompiler",
+  "QGapCompilerAlgebraic",
+  "QGapCompilerAll",
+  "QGapCompilerBob",
+  "QGapCompilerCQ",
+  "QGapCompilerCell",
+  "QGapCompilerChoi",
+  "QGapCompilerComparison",
+  "QGapCompilerConditional",
+  "QGapCompilerContinuity",
+  "QGapCompilerDims",
+  "QGapCompilerEntropy",
+  "QGapCompilerEqual",
+  "QGapCompilerFinal",
+  "QGapCompilerFlags",
+  "QGapCompilerHash",
+  "QGapCompilerHonest",
+  "QGapCompilerMargin",
+  "QGapCompilerMeasured",
+  "QGapCompilerMixture",
+  "QGapCompilerPerfect",
+  "QGapCompilerPower",
+  "QGapCompilerPrep",
+  "QGapCompilerQ19",
+  "QGapCompilerRational",
+  "QGapCompilerReference",
+  "QGapCompilerReplacement",
+  "QGapCompilerRetain",
+  "QGapCompilerRound",
+  "QGapCompilerSpectral",
+  "QGapCompilerStack",
+  "QGapCompilerTensor",
+  "QGapCompilerTransfer",
+  "QGapCompilerUpper",
+  "QGapConversion",
+  "QGapCoupling",
+  "QGapDesign",
+  "QGapDesignPhysical",
+  "QGapEquation",
+  "QGapFee",
+  "QGapFeeMask",
+  "QGapFeeProduct",
+  "QGapFeeRate",
+  "QGapFeeSpectral",
+  "QGapFlagBridge",
+  "QGapFlagBridgeBudget",
+  "QGapFlagBridgeCells",
+  "QGapFlagBridgeDensity",
+  "QGapFlagBridgeEntropy",
+  "QGapFlagBridgeFrame",
+  "QGapFlagBridgeIncrement",
+  "QGapFlagBridgeLaw",
+  "QGapFlagBridgePhysical",
+  "QGapFlagBridgePrice",
+  "QGapFlagBridgeRule",
+  "QGapFlagBridgeSSA",
+  "QGapFlagBridgeScore",
+  "QGapFlagBridgeSeeds",
+  "QGapFlagBridgeSelect",
+  "QGapFlagBridgeSignal",
+  "QGapFlagBridgeSlice",
+  "QGapFourth",
+  "QGapFourthBridge",
+  "QGapFourthBridgeLaw",
+  "QGapFourthBridgeMean",
+  "QGapFourthBridgeRisk",
+  "QGapFourthBridgeView",
+  "QGapHash",
+  "QGapLetterBridge",
+  "QGapLetterCQ",
+  "QGapLetterCharge",
+  "QGapLetterData",
+  "QGapLetterGap",
+  "QGapLetterLayout",
+  "QGapLetterQubit",
+  "QGapLetterRat",
+  "QGapLetterRatEntropy",
+  "QGapLetterScore",
+  "QGapLetterStates",
+  "QGapMasks",
+  "QGapNoise",
+  "QGapNoiseBudget",
+  "QGapNoiseSecant",
+  "QGapPerfect",
+  "QGapPerfectAlphabet",
+  "QGapPerfectCertified",
+  "QGapPerfectDecode",
+  "QGapPerfectDense",
+  "QGapPerfectEncode",
+  "QGapPerfectEntropy",
+  "QGapPerfectFibers",
+  "QGapPerfectIncrement",
+  "QGapPerfectLaw",
+  "QGapPerfectPacking",
+  "QGapPerfectPairs",
+  "QGapPerfectPlan",
+  "QGapPerfectPrice",
+  "QGapPerfectProduct",
+  "QGapPerfectRepresentatives",
+  "QGapPerfectScatter",
+  "QGapPerfectScore",
+  "QGapPerfectTables",
+  "QGapPerfectTensor",
+  "QGapPerfectWinter",
+  "QGapPredictor",
+  "QGapProjection",
+  "QGapReadback",
+  "QGapReadbackTags",
+  "QGapRel",
+  "QGapRelDefs",
+  "QGapRelLift",
+  "QGapRelMarginal",
+  "QGapRelMatrix",
+  "QGapRelPartial",
+  "QGapRelPath",
+  "QGapRelSSA",
+  "QGapRelSpectral",
+  "QGapResampling",
+  "QGapReset",
+  "QGapResetEntropy",
+  "QGapRetain",
+  "QGapSignals",
+  "QGapSmall",
+  "QGapSmallPack",
+  "QGapSmallReadback",
+  "QGapSmallSignal",
+  "QGapSmallThresholds",
+  "QGapSpectrum",
+  "QGapSpectrumBridge",
+  "QGapSpectrumBridgeFourth",
+  "QGapSpectrumLink",
+  "QGapSpectrumPSD",
+]
+
+[[lean_lib]]
+name = "Operational"
+srcDir = "Operational"
+allowNonModules = true
+roots = [
+  "QCAudit",
+  "QCCircle",
+  "QCCircleArithmetic",
+  "QCCircleBounds",
+  "QCCircleError",
+  "QCCircleReal",
+  "QCCircleStep",
+  "QCCircleStepBase",
+  "QCCutAnalysis",
+  "QCCutAnalysisDefs",
+  "QCCutAnalysisEntropy",
+  "QCCutAnalysisVectors",
+  "QCCutProgram",
+  "QCCutProgramChannel",
+  "QCCutProgramFull",
+  "QCCutProgramMatrix",
+  "QCCutProgramScalar",
+  "QCHigh",
+  "QCHighSign",
+  "QCHighValid",
+  "QCStrict",
+  "QGapOperational",
+  "QGapOperationalConversion",
+  "QGapOperationalCut",
+  "QGapOperationalEffective",
+  "QGapOperationalFixed",
+  "QGapOperationalFormat",
+  "QGapOperationalPower",
+  "QGapOperationalRound",
+  "QGapOperationalSource",
+  "QGapOperationalTable",
+  "QGapOperationalTest",
+]
+
+[[lean_lib]]
+name = "MIPStarRE"
+srcDir = ".lake/vendor/mipstar"
+globs = ["MIPStarRE.+"]
+allowNonModules = true
+leanOptions = { relaxedAutoImplicit = false, maxSynthPendingDepth = 3 }
+
+[[lean_lib]]
+name = "MIPRE"
+srcDir = ".lake/vendor/mipre"
+globs = ["MIPRE.+"]
+leanOptions = { autoImplicit = false, relaxedAutoImplicit = false }
+
+[[lean_lib]]
+name = "QIT"
+srcDir = ".lake/vendor/qit"
+globs = ["QIT.+"]
+allowNonModules = true
+leanOptions = { autoImplicit = false }
+
+[[lean_lib]]
+name = "Quantum"
+srcDir = ".lake/vendor/quantum"
+globs = ["Quantum.+"]
+allowNonModules = true
+leanOptions = { relaxedAutoImplicit = false, maxSynthPendingDepth = 3 }
+
+[[lean_lib]]
+name = "QuantumCapacity"
+srcDir = "."
+allowNonModules = true

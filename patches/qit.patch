@@ -1,0 +1,21 @@
+--- a/QIT/Information/BinaryHypothesisTest/Classical.lean
++++ b/QIT/Information/BinaryHypothesisTest/Classical.lean
+@@ -7,6 +7,7 @@
+ module
+ 
+ public import QIT.Core
++public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+ public import Mathlib.Analysis.SpecialFunctions.Log.ENNRealLogExp
+ public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+ public import Mathlib.LinearAlgebra.Lagrange
+--- a/QIT/States/TraceNorm/Audenaert.lean
++++ b/QIT/States/TraceNorm/Audenaert.lean
+@@ -50,7 +50,7 @@
+ 
+ noncomputable instance cMatrixContinuousENorm
+     {a : Type u} [Fintype a] [DecidableEq a] : ContinuousENorm (CMatrix a) :=
+-  SeminormedAddGroup.toContinuousENorm
++  SeminormedAddGroup.toESeminormedAddMonoid.toContinuousENorm
+ 
+ noncomputable instance cMatrixENormedAddMonoid
+     {a : Type u} [Fintype a] [DecidableEq a] : ENormedAddMonoid (CMatrix a) :=

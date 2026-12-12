@@ -1,0 +1,63 @@
+--- a/Quantum/QuantumEntropy/CFCTransport.lean
++++ b/Quantum/QuantumEntropy/CFCTransport.lean
+@@ -63,8 +63,7 @@
+     cfc (fun x : NNReal => x ^ p) (e X)
+   by_cases hX : 0 ≤ X
+   · have heX : (0 : B ℋ) ≤ e X := by
+-      exact (ContinuousLinearMap.coe_le_coe_iff
+-        (0 : B ℋ) X.toContinuousLinearMap).mp hX
++      exact (ContinuousLinearMap.coe_le_coe_iff (f := (0 : B ℋ)) (g := X.toContinuousLinearMap)).mp hX
+     by_cases hf : ContinuousOn (fun x : NNReal => x ^ p) (spectrum NNReal X)
+     · exact StarAlgHomClass.map_cfc (R := NNReal) (S := ℂ) e _ X hf
+         (StarAlgEquiv.isometry e).continuous hX heX
+@@ -76,8 +75,7 @@
+         cfc_apply_of_not_continuousOn (e X) hf', map_zero]
+   · have heX : ¬ (0 : B ℋ) ≤ e X := by
+       intro heX
+-      exact hX ((ContinuousLinearMap.coe_le_coe_iff
+-        (0 : B ℋ) X.toContinuousLinearMap).mpr heX)
++      exact hX ((ContinuousLinearMap.coe_le_coe_iff (f := (0 : B ℋ)) (g := X.toContinuousLinearMap)).mpr heX)
+     rw [cfc_apply_of_not_predicate X hX,
+       cfc_apply_of_not_predicate (e X) heX, map_zero]
+ 
+--- a/Quantum/QuantumMechanics/OperatorBridge.lean
++++ b/Quantum/QuantumMechanics/OperatorBridge.lean
+@@ -32,7 +32,7 @@
+   map_smul' := by intro c A; rfl
+   map_star' := by
+     intro A
+-    simpa using (LinearMap.adjoint_toContinuousLinearMap (A := A))
++    simpa using! (LinearMap.adjoint_toContinuousLinearMap (A := A))
+ 
+ end QuantumChannel
+ 
+@@ -76,7 +76,7 @@
+   set s : L ℋ := CFC.sqrt A with hs_def
+   have hs_nn : (0 : L ℋ) ≤ s := CFC.sqrt_nonneg A
+   have hs_sq : s * s = A := CFC.sqrt_mul_sqrt_self A
+-  have hs_pos : s.IsPositive := (LinearMap.nonneg_iff_isPositive s).mp hs_nn
++  have hs_pos : s.IsPositive := LinearMap.nonneg_iff_isPositive.mp hs_nn
+   have hs_sym : s.IsSymmetric := hs_pos.1
+   have h_s_apply : s (s x) = A x := by
+     have : (s * s) x = A x := by rw [hs_sq]
+@@ -110,9 +110,9 @@
+     {A B : L ℋ} (hA : 0 ≤ A) (hAB : A ≤ B) {x : ℋ} (hx : B x = 0) :
+     A x = 0 := by
+   have hBA : 0 ≤ B - A := sub_nonneg.mpr hAB
+-  have hA_pos : A.IsPositive := (LinearMap.nonneg_iff_isPositive A).mp hA
++  have hA_pos : A.IsPositive := LinearMap.nonneg_iff_isPositive.mp hA
+   have hBA_pos : (B - A).IsPositive :=
+-    (LinearMap.nonneg_iff_isPositive _).mp hBA
++    LinearMap.nonneg_iff_isPositive.mp hBA
+   have h_A_nn : (0 : ℝ) ≤ RCLike.re (inner ℂ (A x) x) := hA_pos.2 x
+   have h_BA_nn : (0 : ℝ) ≤ RCLike.re (inner ℂ ((B - A) x) x) := hBA_pos.2 x
+   have hsub_x : (B - A) x = -A x := by
+@@ -222,7 +222,7 @@
+   by_contra h
+   push_neg at h
+   apply hρ0
+-  have hρ_pos : ρ.IsPositive := (LinearMap.nonneg_iff_isPositive ρ).mp hρ
++  have hρ_pos : ρ.IsPositive := LinearMap.nonneg_iff_isPositive.mp hρ
+   ext x
+   have hle : RCLike.re (inner ℂ (ρ x) x) ≤ 0 := h x
+   have hge : 0 ≤ RCLike.re (inner ℂ (ρ x) x) := hρ_pos.2 x

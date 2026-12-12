@@ -1,0 +1,363 @@
+--- a/MIPRE/Background/LIDT/Presentation.lean
++++ b/MIPRE/Background/LIDT/Presentation.lean
+@@ -146,10 +146,10 @@
+ def dirOf (x : ι → F) : Point F n := fun i => x (R.dir i)
+ 
+ /-- Write a point into the point register, zero elsewhere. -/
+-def putPt : Point F n →ₗ[F] (ι → F) := Function.ExtendByZero.linearMap F R.pt
++def putPt : Point F n →ₗ[F] (ι → F) := Function.ExtendByZero.linearMap F F R.pt
+ 
+ /-- Write a direction into the direction register, zero elsewhere. -/
+-def putDir : Point F n →ₗ[F] (ι → F) := Function.ExtendByZero.linearMap F R.dir
++def putDir : Point F n →ₗ[F] (ι → F) := Function.ExtendByZero.linearMap F F R.dir
+ 
+ omit [DecidableEq ι] [Fintype ι] in
+ @[simp] theorem putPt_pt (w : Point F n) (i : Fin n) : R.putPt w (R.pt i) = w i := by
+--- a/MIPRE/Foundations/AmplCommutant.lean
++++ b/MIPRE/Foundations/AmplCommutant.lean
+@@ -174,7 +174,7 @@
+ theorem mul_liftRight_single_apply (T : Matrix (α × β) (α × β) R) (b b' : β) (p q : α × β) :
+     (T * liftRight (α := α) (single b b' (1 : R))) p q =
+       if q.2 = b' then T p (q.1, b) else 0 := by
+-  rw [mul_apply, Finset.sum_eq_single (q.1, b)]
++  rw [Matrix.mul_apply, Finset.sum_eq_single (q.1, b)]
+   · rw [liftRight_apply, ite_eq_left rfl, single_apply]
+     by_cases h : q.2 = b'
+     · rw [ite_eq_left ⟨rfl, h.symm⟩, ite_eq_left h, mul_one]
+@@ -191,7 +191,7 @@
+ theorem liftRight_single_mul_apply (T : Matrix (α × β) (α × β) R) (b b' : β) (p q : α × β) :
+     (liftRight (α := α) (single b b' (1 : R)) * T) p q =
+       if p.2 = b then T (p.1, b') q else 0 := by
+-  rw [mul_apply, Finset.sum_eq_single (p.1, b')]
++  rw [Matrix.mul_apply, Finset.sum_eq_single (p.1, b')]
+   · rw [liftRight_apply, ite_eq_left rfl, single_apply]
+     by_cases h : p.2 = b
+     · rw [ite_eq_left ⟨h.symm, rfl⟩, ite_eq_left h, one_mul]
+@@ -208,7 +208,7 @@
+ theorem mul_liftLeft_single_apply (T : Matrix (α × β) (α × β) R) (a a' : α) (p q : α × β) :
+     (T * liftLeft (β := β) (single a a' (1 : R))) p q =
+       if q.1 = a' then T p (a, q.2) else 0 := by
+-  rw [mul_apply, Finset.sum_eq_single (a, q.2)]
++  rw [Matrix.mul_apply, Finset.sum_eq_single (a, q.2)]
+   · rw [liftLeft_apply, ite_eq_left rfl, single_apply]
+     by_cases h : q.1 = a'
+     · rw [ite_eq_left ⟨rfl, h.symm⟩, ite_eq_left h, mul_one]
+@@ -225,7 +225,7 @@
+ theorem liftLeft_single_mul_apply (T : Matrix (α × β) (α × β) R) (a a' : α) (p q : α × β) :
+     (liftLeft (β := β) (single a a' (1 : R)) * T) p q =
+       if p.1 = a then T (a', p.2) q else 0 := by
+-  rw [mul_apply, Finset.sum_eq_single (a', p.2)]
++  rw [Matrix.mul_apply, Finset.sum_eq_single (a', p.2)]
+   · rw [liftLeft_apply, ite_eq_left rfl, single_apply]
+     by_cases h : p.1 = a
+     · rw [ite_eq_left ⟨h.symm, rfl⟩, ite_eq_left h, one_mul]
+@@ -298,7 +298,7 @@
+     · have hn : (Fintype.card β : ℂ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+       rw [IsIdempotentElem]
+       ext b b'
+-      simp only [uniformProj, mul_apply, of_apply, Finset.sum_const, Finset.card_univ,
++      simp only [uniformProj, Matrix.mul_apply, of_apply, Finset.sum_const, Finset.card_univ,
+         nsmul_eq_mul]
+       field_simp
+   · rw [IsSelfAdjoint, star_eq_conjTranspose]
+--- a/MIPRE/Foundations/AncillaModel.lean
++++ b/MIPRE/Foundations/AncillaModel.lean
+@@ -83,7 +83,7 @@
+ theorem smulKron_mul [Fintype α] (X Y : R) (P Q : Matrix α α ℂ) :
+     smulKron X P * smulKron Y Q = smulKron (X * Y) (P * Q) := by
+   ext a b
+-  simp only [smulKron_apply, mul_apply, smul_mul_smul_comm, Finset.sum_smul]
++  simp only [smulKron_apply, Matrix.mul_apply, smul_mul_smul_comm, Finset.sum_smul]
+ 
+ theorem smulKron_add_left (X Y : R) (P : Matrix α α ℂ) :
+     smulKron (X + Y) P = smulKron X P + smulKron Y P := by
+@@ -219,7 +219,7 @@
+ /-- The two registers' matrices multiply entrywise. -/
+ theorem liftLeft_mul_liftRight (X : Matrix α α R) (Y : Matrix β β R) (p q : α × β) :
+     (liftLeft (β := β) X * liftRight (α := α) Y) p q = X p.1 q.1 * Y p.2 q.2 := by
+-  rw [mul_apply, Finset.sum_eq_single (q.1, p.2)]
++  rw [Matrix.mul_apply, Finset.sum_eq_single (q.1, p.2)]
+   · rw [liftLeft_apply, liftRight_apply, ite_eq_left rfl, ite_eq_left rfl]
+   · intro r _ hr
+     rw [liftLeft_apply, liftRight_apply]
+@@ -232,7 +232,7 @@
+ 
+ theorem liftRight_mul_liftLeft (X : Matrix α α R) (Y : Matrix β β R) (p q : α × β) :
+     (liftRight (α := α) Y * liftLeft (β := β) X) p q = Y p.2 q.2 * X p.1 q.1 := by
+-  rw [mul_apply, Finset.sum_eq_single (p.1, q.2)]
++  rw [Matrix.mul_apply, Finset.sum_eq_single (p.1, q.2)]
+   · rw [liftLeft_apply, liftRight_apply, ite_eq_left rfl, ite_eq_left rfl]
+   · intro r _ hr
+     rw [liftLeft_apply, liftRight_apply]
+--- a/MIPRE/Foundations/BipartiteModel.lean
++++ b/MIPRE/Foundations/BipartiteModel.lean
+@@ -5,6 +5,7 @@
+ -/
+ module
+ public import Mathlib.Algebra.Star.Subalgebra
++public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
+ public import Mathlib.Analysis.InnerProductSpace.StarOrder
+--- a/MIPRE/Foundations/BlockOrder.lean
++++ b/MIPRE/Foundations/BlockOrder.lean
+@@ -46,11 +46,11 @@
+ 
+ theorem StarProper.of_cstarRing {R : Type*} [NonUnitalNormedRing R] [StarRing R] [CStarRing R] :
+     StarProper R :=
+-  ⟨fun x h => (CStarRing.star_mul_self_eq_zero_iff x).mp h⟩
++  ⟨fun x h => (star_mul_self_eq_zero (x := x)).mp h⟩
+ 
+ instance StarSubalgebra.instStarProper {A : Type*} [NormedRing A] [StarRing A] [CStarRing A]
+     [NormedAlgebra ℂ A] [StarModule ℂ A] (S : StarSubalgebra ℂ A) : StarProper S :=
+-  ⟨fun x h => Subtype.ext ((CStarRing.star_mul_self_eq_zero_iff (x : A)).mp
++  ⟨fun x h => Subtype.ext ((star_mul_self_eq_zero (x := (x : A))).mp
+     (congrArg Subtype.val h))⟩
+ 
+ namespace MatrixStar
+--- a/MIPRE/Foundations/CommutingModel.lean
++++ b/MIPRE/Foundations/CommutingModel.lean
+@@ -137,7 +137,7 @@
+ theorem isPVMIn_aliceMeas {S : CommutingOperatorStrategy X Y A B} (hS : S.IsProjective)
+     (x : X) : IsPVMIn (S.aliceMeas x).op := by
+   refine IsPVMIn.of_map (f := S.aliceAlg.subtype) Subtype.val_injective ?_
+-  exact IsPVMIn.of_isStarProjection (fun T h => (CStarRing.star_mul_self_eq_zero_iff T).mp h)
++  exact IsPVMIn.of_isStarProjection (fun T h => (star_mul_self_eq_zero (x := T)).mp h)
+     (fun a => ⟨hS.1 x a, (S.E_pos x a).isSelfAdjoint⟩) (S.E_sum x)
+ 
+ /-- The second player's measurements of a projective strategy are projective in the second
+@@ -145,7 +145,7 @@
+ theorem isPVMIn_bobMeas {S : CommutingOperatorStrategy X Y A B} (hS : S.IsProjective)
+     (y : Y) : IsPVMIn (S.bobMeas y).op := by
+   refine IsPVMIn.of_map (f := S.bobAlg.subtype) Subtype.val_injective ?_
+-  exact IsPVMIn.of_isStarProjection (fun T h => (CStarRing.star_mul_self_eq_zero_iff T).mp h)
++  exact IsPVMIn.of_isStarProjection (fun T h => (star_mul_self_eq_zero (x := T)).mp h)
+     (fun b => ⟨hS.2 y b, (S.F_pos y b).isSelfAdjoint⟩) (S.F_sum y)
+ 
+ end CommutingOperatorStrategy
+--- a/MIPRE/Foundations/Correlations.lean
++++ b/MIPRE/Foundations/Correlations.lean
+@@ -5,6 +5,7 @@
+ -/
+ module
+ public import Mathlib.Analysis.CStarAlgebra.Matrix
++public import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
+ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
+ public import Mathlib.Analysis.InnerProductSpace.StarOrder
+ public import MIPRE.Foundations.CommutingOperator
+@@ -203,7 +204,7 @@
+ 
+ variable (X Y A B) in
+ /-- **`C_qc`**: the correlations of commuting-operator strategies. -/
+-def Cqc : Set (X → Y → A → B → ℝ) :=
++noncomputable def Cqc : Set (X → Y → A → B → ℝ) :=
+   Set.range fun S : CommutingOperatorStrategy X Y A B => S.correlation
+ 
+ /-- The payoff of a commuting-operator correlation is at most the commuting-operator value. -/
+--- a/MIPRE/Foundations/DyadicPair.lean
++++ b/MIPRE/Foundations/DyadicPair.lean
+@@ -130,8 +130,8 @@
+   have hcl : IsClosed (f ⁻¹' {a | 0 ≤ a}) := CStarAlgebra.isClosed_nonneg.preimage hf
+   have h0 : (0 : ℝ) ∈ closure (Set.Ioi (0 : ℝ)) := by simp
+   have : (0 : ℝ) ∈ f ⁻¹' {a | 0 ≤ a} :=
+-    closure_minimal (fun ε (hε : 0 < ε) => sub_mul_star_nonneg_of_commute hα hβ hγ h1 h2 hε)
+-      hcl h0
++    closure_minimal (s := Set.Ioi (0 : ℝ)) (t := f ⁻¹' {a | 0 ≤ a})
++      (fun ⦃_⦄ hε => sub_mul_star_nonneg_of_commute hα hβ hγ h1 h2 hε) hcl h0
+   simpa [f] using this
+ 
+ end CauchySchwarz
+--- a/MIPRE/Foundations/EPRContraction.lean
++++ b/MIPRE/Foundations/EPRContraction.lean
+@@ -141,7 +141,7 @@
+   rw [expand_πA_smulKron, map_one, expand_π_apply, regAct_eq_toCLM]
+   congr 1
+   ext p q
+-  rw [map_apply, liftLeft_apply, map_apply, kronecker_apply, one_apply]
++  rw [map_apply, liftLeft_apply, map_apply, kronecker_apply, Matrix.one_apply]
+   by_cases h : p.2 = q.2
+   · rw [ite_eq_left h, ite_eq_left h, smulKron_apply, map_smul, map_one, mul_one]
+   · rw [ite_eq_right h, ite_eq_right h, map_zero, mul_zero, zero_smul]
+@@ -153,7 +153,7 @@
+   rw [expand_πB_smulKron, map_one, expand_π_apply, regAct_eq_toCLM]
+   congr 1
+   ext p q
+-  rw [map_apply, liftRight_apply, map_apply, kronecker_apply, one_apply]
++  rw [map_apply, liftRight_apply, map_apply, kronecker_apply, Matrix.one_apply]
+   by_cases h : p.1 = q.1
+   · rw [ite_eq_left h, ite_eq_left h, smulKron_apply, map_smul, map_one, one_mul]
+   · rw [ite_eq_right h, ite_eq_right h, map_zero, zero_mul, zero_smul]
+--- a/MIPRE/Foundations/FinitePairExpand.lean
++++ b/MIPRE/Foundations/FinitePairExpand.lean
+@@ -97,7 +97,7 @@
+   have expand : ∀ A B : Matrix ι ι (H →L[ℂ] H), ∑ p, ∑ k, ⟪τ.g k, (A * B) p p (τ.g k)⟫_ℂ =
+       ∑ p, ∑ q, ∑ k, ⟪τ.g k, (A p q * B q p) (τ.g k)⟫_ℂ := fun A B =>
+     Finset.sum_congr rfl fun p _ => by
+-      simp only [mul_apply, _root_.sum_apply, inner_sum]
++      simp only [Matrix.mul_apply, _root_.sum_apply, inner_sum]
+       exact Finset.sum_comm
+   rw [expand, expand, Finset.sum_comm (f := fun p q => ∑ k, ⟪τ.g k, (W p q * Z q p) (τ.g k)⟫_ℂ)]
+   exact Finset.sum_congr rfl fun p _ => Finset.sum_congr rfl fun q _ =>
+--- a/MIPRE/Foundations/Games.lean
++++ b/MIPRE/Foundations/Games.lean
+@@ -787,7 +787,7 @@
+     Fintype.sum_prod_type, apply_ite (starRingEnd ℂ), map_zero, Complex.star_def,
+     Complex.conj_ofReal, ite_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ, if_true]
+   simp only [← mul_assoc, ofReal_invSqrt_mul_self, ← Finset.mul_sum, trace, diag_apply,
+-    mul_apply, transpose_apply]
++    Matrix.mul_apply, transpose_apply]
+ 
+ /-! ### A synchronous strategy is a tensor-product strategy -/
+ 
+--- a/MIPRE/Foundations/HalmosDilation.lean
++++ b/MIPRE/Foundations/HalmosDilation.lean
+@@ -137,7 +137,7 @@
+ omit [StarRing R] in
+ theorem sum_coordProj : ∑ a, (coordProj a : Matrix (m ⊕ m) (m ⊕ m) R) = 1 := by
+   ext k l
+-  rw [Matrix.sum_apply, one_apply]
++  rw [Matrix.sum_apply, Matrix.one_apply]
+   by_cases h : k = l
+   · subst h
+     simp [coordProj]
+@@ -198,7 +198,7 @@
+ theorem conjTranspose_naimark_mul_naimark' (a₀ : m) :
+     (naimark s a₀)ᴴ * naimark s a₀ = diagonal fun j => if j = a₀ then 1 else 0 := by
+   ext i j
+-  rw [mul_apply, diagonal_apply]
++  rw [Matrix.mul_apply, diagonal_apply]
+   simp only [conjTranspose_naimark_apply']
+   simp only [naimark, of_apply]
+   by_cases hi : i = a₀ <;> by_cases hj : j = a₀
+@@ -220,9 +220,9 @@
+ theorem proj_naimark_inl_inl' (a₀ a : m) :
+     proj (naimark s a₀) a (Sum.inl a₀) (Sum.inl a₀) = star (s a) * s a := by
+   have hq := conjTranspose_naimark_mul_naimark' hsum a₀
+-  rw [proj, mul_apply, Fintype.sum_sum_type]
++  rw [proj, Matrix.mul_apply, Fintype.sum_sum_type]
+   simp only [coordProj, mul_diagonal, conjTranspose_apply, extension, fromBlocks_apply₁₁,
+-    fromBlocks_apply₂₁, Sum.elim_inl, Sum.elim_inr, id_eq, hq, sub_apply, one_apply,
++    fromBlocks_apply₂₁, Sum.elim_inl, Sum.elim_inr, id_eq, hq, Matrix.sub_apply, Matrix.one_apply,
+     diagonal_apply]
+   have h0 : ∀ b : m, ((if b = a₀ then (1 : R) else 0) -
+       if b = a₀ then (if b = a₀ then 1 else 0) else 0) = 0 := by
+--- a/MIPRE/Foundations/Introspection/RegisterModel.lean
++++ b/MIPRE/Foundations/Introspection/RegisterModel.lean
+@@ -93,7 +93,7 @@
+     (P ⊗ₖ (1 : Matrix I I ℂ)) *ᵥ registerEPR I = ((1 : Matrix I I ℂ) ⊗ₖ Pᵀ) *ᵥ registerEPR I := by
+   funext p
+   obtain ⟨i, j⟩ := p
+-  simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, one_apply,
++  simp only [mulVec, dotProduct, Fintype.sum_prod_type, kroneckerMap_apply, Matrix.one_apply,
+     transpose_apply, registerEPR, mul_ite, ite_mul, mul_one, one_mul, mul_zero, zero_mul,
+     Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+ 
+--- a/MIPRE/Foundations/LowDegree/BinaryFiniteFieldDegree.lean
++++ b/MIPRE/Foundations/LowDegree/BinaryFiniteFieldDegree.lean
+@@ -26,7 +26,7 @@
+     rw [← map_pow, Nat.card_eq_fintype_card, FiniteField.pow_card]
+   · intro hx
+     apply (Polynomial.splits_X_pow_nat_card_sub_X (K := K)).mem_range_of_isRoot
+-      (FiniteField.X_pow_card_sub_X_ne_zero K (Finite.one_lt_card))
++      (FiniteField.X_pow_card_sub_X_ne_zero Finite.one_lt_card)
+     change eval x ((X ^ Nat.card K - X : K[X]).map (algebraMap K L)) = 0
+     rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_X, eval_sub,
+       eval_pow, eval_X, sub_eq_zero]
+--- a/MIPRE/Foundations/LowDegree/BinaryKummerComposition.lean
++++ b/MIPRE/Foundations/LowDegree/BinaryKummerComposition.lean
+@@ -22,18 +22,10 @@
+     (q s : ℕ) (hq : q.Prime) (hq2 : q ≠ 2)
+     (hn : ∀ b : AdjoinRoot f, b ^ q ≠ AdjoinRoot.root f) :
+     Irreducible (f.comp (X ^ (q ^ s))) := by
+-  apply irreducible_comp hf (monic_X.pow (q ^ s)) hi
+-  intro E _ _ x hx
+-  subst f
+-  have hxi : IsIntegral F x := minpoly.ne_zero_iff.mp hi.ne_zero
+-  let e := adjoinRootEquivAdjoin F hxi
+-  have hgen : ∀ b : F⟮x⟯, b ^ q ≠ AdjoinSimple.gen F x := by
+-    intro b hb
+-    apply hn (e.symm b)
+-    rw [← map_pow, hb]
+-    exact adjoinRootEquivAdjoin_symm_apply_gen F hxi
++  letI : Fact (Irreducible f) := ⟨hi⟩
++  apply irreducible_comp hi
+   simpa only [Polynomial.map_pow, map_X] using
+-    X_pow_sub_C_irreducible_of_prime_pow hq hq2 s hgen
++    X_pow_sub_C_irreducible_of_prime_pow hq hq2 s hn
+ 
+ /-- The next substitution is reducible only if the current root is a residue. -/
+ theorem residue_of_not_irreducible_comp {F : Type*} [Field F]
+--- a/MIPRE/Foundations/LowDegree/ZeroBasis.lean
++++ b/MIPRE/Foundations/LowDegree/ZeroBasis.lean
+@@ -74,7 +74,7 @@
+       (∀ j, r.degreeOf j ≤ f.degreeOf j) ∧ r.degreeOf i ≤ 1 := by
+   generalize hn : f.degreeOf i = n
+   induction n using Nat.strong_induction_on generalizing f with
+-  | h n ih =>
++  | ind n ih =>
+     by_cases hsmall : f.degreeOf i ≤ 1
+     · exact ⟨0, f, by simp, by simp, fun _ => le_rfl, hsmall⟩
+     let s : Fin m →₀ ℕ := Finsupp.single i 2
+--- a/MIPRE/Foundations/MatUnits.lean
++++ b/MIPRE/Foundations/MatUnits.lean
+@@ -366,7 +366,7 @@
+     have ht : ∀ (a : Fin 2) (t : Fin n → Fin 2),
+         Fin.tail ((Fin.consEquiv fun _ => Fin 2) (a, t)) = t := fun _ _ => rfl
+     rw [← (Fin.consEquiv fun _ => Fin 2).sum_comp, Fintype.sum_prod_type]
+-    simp only [Fin.consEquiv_apply, units, Fin.cons_zero, ht]
++    simp only [Fin.consEquiv_apply, units, Fin.cons_zero, Fin.tail_cons]
+     rw [← Finset.sum_mul_sum, S.sum_unit_diag, sum_units_diag n, one_mul]
+ 
+ /-- **The `2ⁿ × 2ⁿ` units of Pauli sites are unital matrix units.** -/
+--- a/MIPRE/Foundations/OperatorMatrix.lean
++++ b/MIPRE/Foundations/OperatorMatrix.lean
+@@ -82,7 +82,7 @@
+ omit [DecidableEq ι] [CompleteSpace H] in
+ theorem toCLM_mul (M N : Matrix ι ι (H →L[ℂ] H)) : toCLM (M * N) = toCLM M * toCLM N := by
+   ext f i
+-  simp only [toCLM_apply, mul_apply_eq_comp, mul_apply, _root_.sum_apply, map_sum]
++  simp only [toCLM_apply, mul_apply_eq_comp, Matrix.mul_apply, _root_.sum_apply, map_sum]
+   exact Finset.sum_comm
+ 
+ omit [DecidableEq ι] [CompleteSpace H] in
+--- a/MIPRE/Foundations/TensorExpand.lean
++++ b/MIPRE/Foundations/TensorExpand.lean
+@@ -80,7 +80,7 @@
+         (((tensor ξ).expand e).π (((tensor ξ).expand e).πA X) v)) q
+     rw [tensor_π_apply, tensor_πA, flattenIsometry_apply, expand_π_πA_apply, tensor_ofLp_sum]
+     simp only [tensor_π_apply, tensor_πA, flattenIsometry_apply, aOp, kroneckerMap_apply,
+-      compHom_apply, one_apply, Fintype.sum_prod_type, mul_ite, mul_one, mul_zero, Prod.ext_iff,
++      compHom_apply, Matrix.one_apply, Fintype.sum_prod_type, mul_ite, mul_one, mul_zero, Prod.ext_iff,
+       ite_and, ite_mul, zero_mul, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq,
+       Finset.mem_univ, if_true]
+   intertwineB Y v := by
+@@ -90,7 +90,7 @@
+         (((tensor ξ).expand e).π (((tensor ξ).expand e).πB Y) v)) q
+     rw [tensor_π_apply, tensor_πB, flattenIsometry_apply, expand_π_πB_apply, tensor_ofLp_sum]
+     simp only [tensor_π_apply, tensor_πB, flattenIsometry_apply, bOp, kroneckerMap_apply,
+-      compHom_apply, one_apply, Fintype.sum_prod_type, ite_mul, one_mul, zero_mul, Prod.ext_iff,
++      compHom_apply, Matrix.one_apply, Fintype.sum_prod_type, ite_mul, one_mul, zero_mul, Prod.ext_iff,
+       ite_and, Finset.sum_ite_irrel, Finset.sum_const_zero, Finset.sum_ite_eq, Finset.mem_univ,
+       if_true]
+ 
+--- a/MIPRE/TM/CookLevin/LayoutProg.lean
++++ b/MIPRE/TM/CookLevin/LayoutProg.lean
+@@ -4,6 +4,7 @@
+ Authors: Thomas Vidick
+ -/
+ module
++public import Mathlib.Data.List.GetD
+ public import MIPRE.TM.CookLevin.Describer
+ public import MIPRE.Foundations.Cost.Reader
+ public import MIPRE.Foundations.SAT.FmlProg
+--- a/MIPRE/Tailored/SignedPerm.lean
++++ b/MIPRE/Tailored/SignedPerm.lean
+@@ -119,7 +119,7 @@
+     signedPermMatrix σ s * signedPermMatrix τ t =
+       signedPermMatrix (σ * τ) fun j => xor (s (τ j)) (t j) := by
+   ext i k
+-  simp only [mul_apply, signedPermMatrix_apply, Equiv.Perm.mul_apply, bitSign_xor]
++  simp only [Matrix.mul_apply, signedPermMatrix_apply, Equiv.Perm.mul_apply, bitSign_xor]
+   rw [Finset.sum_eq_single (τ k)]
+   · by_cases h : σ (τ k) = i <;> simp [h]
+   · intro j _ hj

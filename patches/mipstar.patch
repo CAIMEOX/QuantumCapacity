@@ -1,0 +1,718 @@
+--- a/MIPStarRE/LDT/Basic/Distribution.lean
++++ b/MIPStarRE/LDT/Basic/Distribution.lean
+@@ -20,6 +20,31 @@
+ @[expose] public section
+ 
+ open scoped BigOperators MatrixOrder Matrix ComplexOrder
++
++-- Mathlib 4.36 changed its uniform distributions to measures. Keep the
++-- finite probability mass functions required by this proof.
++namespace PMF
++open scoped ENNReal
++noncomputable def uniformOfFinset {α : Type*} (s : Finset α) (hs : s.Nonempty) : PMF α := by
++  classical
++  refine PMF.ofFinset (fun a => if a ∈ s then (s.card : ℝ≥0∞)⁻¹ else 0) s ?_ ?_
++  · rw [Finset.sum_congr rfl (g := fun _ => (s.card : ℝ≥0∞)⁻¹)
++        (fun a ha => if_pos ha), Finset.sum_const, nsmul_eq_mul]
++    exact ENNReal.mul_inv_cancel (by exact_mod_cast hs.card_ne_zero) (by finiteness)
++  · exact fun _ ha => if_neg ha
++
++open Classical in
++theorem uniformOfFinset_apply {α : Type*} (s : Finset α) (hs : s.Nonempty) (a : α) :
++    uniformOfFinset s hs a = if a ∈ s then (s.card : ℝ≥0∞)⁻¹ else 0 := rfl
++
++noncomputable def uniformOnType (α : Type*) [Fintype α] [Nonempty α] : PMF α :=
++  uniformOfFinset Finset.univ Finset.univ_nonempty
++
++theorem uniformOnType_apply (α : Type*) [Fintype α] [Nonempty α] (a : α) :
++    uniformOnType α a = (Fintype.card α : ℝ≥0∞)⁻¹ := by
++  simp [uniformOnType, uniformOfFinset_apply]
++
++end PMF
+ 
+ namespace MIPStarRE.LDT
+ 
+@@ -519,8 +544,8 @@
+ theorem uniformDistribution_toPMF
+     (α : Type*) [Fintype α] [DecidableEq α] [Nonempty α] :
+     (uniformDistribution α).toPMF (uniformDistribution_isProbability α) =
+-      PMF.uniformOfFintype α := by
+-  simpa [uniformDistribution, PMF.uniformOfFintype] using
++      PMF.uniformOnType α := by
++  simpa [uniformDistribution, PMF.uniformOnType] using
+     Distribution.uniformOnFinset_toPMF (Finset.univ : Finset α) Finset.univ_nonempty
+ 
+ /-- Total variation distance between two distributions:
+--- a/MIPStarRE/LDT/Basic/DistributionAvg.lean
++++ b/MIPStarRE/LDT/Basic/DistributionAvg.lean
+@@ -413,7 +413,7 @@
+ theorem avgOver_uniform_eq_pmf_sum {α : Type*}
+     [Fintype α] [DecidableEq α] [Nonempty α] (f : α → Error) :
+     avgOver (uniformDistribution α) f =
+-      ∑ a : α, (PMF.uniformOfFintype α a).toReal * f a := by
++      ∑ a : α, (PMF.uniformOnType α a).toReal * f a := by
+   simpa [avgOver, smul_eq_mul] using
+     uniformDistribution_sum_smul_eq_pmf_sum (α := α) (f := f)
+ 
+@@ -450,7 +450,7 @@
+     [MeasurableSpace α] [MeasurableSingletonClass α]
+     (f : α → Error) :
+     avgOver (uniformDistribution α) f =
+-      ∫ a, f a ∂(PMF.uniformOfFintype α).toMeasure := by
++      ∫ a, f a ∂(PMF.uniformOnType α).toMeasure := by
+   rw [avgOver_uniform_eq_pmf_sum, PMF.integral_eq_sum]
+   simp
+ 
+@@ -464,13 +464,13 @@
+     uniformOnFinset_sum_smul_eq_subtype (s := s) f
+ 
+ /-- The uniform operator average is the finite operator sum weighted by
+-`PMF.uniformOfFintype`. -/
++`PMF.uniformOnType`. -/
+ theorem averageOperatorOverDistribution_uniform_eq_pmf_sum {α : Type*}
+     [Fintype α] [DecidableEq α] [Nonempty α]
+     {ι : Type*} [Fintype ι] [DecidableEq ι]
+     (f : α → MIPStarRE.Quantum.Op ι) :
+     averageOperatorOverDistribution (uniformDistribution α) f =
+-      ∑ a : α, (PMF.uniformOfFintype α a).toReal • f a := by
++      ∑ a : α, (PMF.uniformOnType α a).toReal • f a := by
+   simpa [averageOperatorOverDistribution] using
+     uniformDistribution_sum_smul_eq_pmf_sum (α := α) (f := f)
+ 
+--- a/MIPStarRE/LDT/Basic/DistributionPMF.lean
++++ b/MIPStarRE/LDT/Basic/DistributionPMF.lean
+@@ -87,7 +87,7 @@
+     [Fintype α] [DecidableEq α] [Nonempty α]
+     [AddCommMonoid M] [Module Error M] (f : α → M) :
+     ∑ a ∈ (uniformDistribution α).support, (uniformDistribution α).weight a • f a =
+-      PMF.realWeightedSum (PMF.uniformOfFintype α) f := by
++      PMF.realWeightedSum (PMF.uniformOnType α) f := by
+   simpa [PMF.realWeightedSum] using
+     uniformDistribution_sum_smul_eq_pmf_sum (α := α) (f := f)
+ 
+@@ -96,7 +96,7 @@
+ theorem avgOver_uniform_eq_pmf_realWeightedSum {α : Type*}
+     [Fintype α] [DecidableEq α] [Nonempty α] (f : α → Error) :
+     avgOver (uniformDistribution α) f =
+-      PMF.realWeightedSum (PMF.uniformOfFintype α) f := by
++      PMF.realWeightedSum (PMF.uniformOnType α) f := by
+   simpa [PMF.realWeightedSum, avgOver, smul_eq_mul] using
+     uniformDistribution_sum_smul_eq_pmf_sum (α := α) (f := f)
+ 
+@@ -107,7 +107,7 @@
+     {ι : Type*} [Fintype ι] [DecidableEq ι]
+     (f : α → MIPStarRE.Quantum.Op ι) :
+     averageOperatorOverDistribution (uniformDistribution α) f =
+-      PMF.realWeightedSum (PMF.uniformOfFintype α) f := by
++      PMF.realWeightedSum (PMF.uniformOnType α) f := by
+   simpa [PMF.realWeightedSum, averageOperatorOverDistribution] using
+     uniformDistribution_sum_smul_eq_pmf_sum (α := α) (f := f)
+ 
+--- a/MIPStarRE/LDT/Basic/DistributionUniformSums.lean
++++ b/MIPStarRE/LDT/Basic/DistributionUniformSums.lean
+@@ -77,7 +77,7 @@
+     [Fintype α] [DecidableEq α] [Nonempty α]
+     [AddCommMonoid M] [Module Error M] (f : α → M) :
+     ∑ a ∈ (uniformDistribution α).support, (uniformDistribution α).weight a • f a =
+-      ∑ a : α, (PMF.uniformOfFintype α a).toReal • f a := by
++      ∑ a : α, (PMF.uniformOnType α a).toReal • f a := by
+   rw [Distribution.sum_smul_eq_toPMF_sum
+     (uniformDistribution α) (uniformDistribution_isProbability α)]
+   rw [uniformDistribution_toPMF]
+@@ -102,7 +102,7 @@
+     [AddCommMonoid M] [Module Error M] (x : M) :
+     ∑ a ∈ (uniformDistribution α).support, (uniformDistribution α).weight a • x = x := by
+   rw [uniformDistribution_sum_smul_eq_pmf_sum]
+-  exact PMF.sum_const_smul (PMF.uniformOfFintype α) x
++  exact PMF.sum_const_smul (PMF.uniformOnType α) x
+ 
+ /-- Reindex a uniform module-valued average along an equivalence. -/
+ theorem uniformDistribution_sum_smul_equiv {α β M : Type*}
+@@ -365,7 +365,7 @@
+   have hcard : (s.card : Error) = (Fintype.card {a : α // a ∈ s} : Error) := by
+     rw [Fintype.card_coe s]
+   rw [uniformOnFinset_sum_smul_eq_pmf_sum s hs, uniformDistribution_sum_smul_eq_pmf_sum]
+-  simp only [PMF.uniformOfFintype_apply, ENNReal.toReal_inv, ENNReal.toReal_natCast]
++  simp only [PMF.uniformOnType_apply, ENNReal.toReal_inv, ENNReal.toReal_natCast]
+   rw [← hcard]
+   calc
+     ∑ x ∈ s, (PMF.uniformOfFinset s hs x).toReal • f x
+--- a/MIPStarRE/LDT/Basic/PMFAverages.lean
++++ b/MIPStarRE/LDT/Basic/PMFAverages.lean
+@@ -204,29 +204,29 @@
+ theorem uniformOfFintype_prod_apply_toReal
+     {α β : Type*} [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     (a : α) (b : β) :
+-    (PMF.uniformOfFintype (α × β) (a, b)).toReal =
+-      (PMF.uniformOfFintype α a).toReal *
+-        (PMF.uniformOfFintype β b).toReal := by
++    (PMF.uniformOnType (α × β) (a, b)).toReal =
++      (PMF.uniformOnType α a).toReal *
++        (PMF.uniformOnType β b).toReal := by
+   have hα : ((Fintype.card α : ℕ) : MIPStarRE.LDT.Error) ≠ 0 := by
+     exact_mod_cast Fintype.card_ne_zero
+   have hβ : ((Fintype.card β : ℕ) : MIPStarRE.LDT.Error) ≠ 0 := by
+     exact_mod_cast Fintype.card_ne_zero
+-  simp [PMF.uniformOfFintype_apply, Fintype.card_prod]
++  simp [PMF.uniformOnType_apply, Fintype.card_prod]
+   field_simp [hα, hβ]
+ 
+ /-- The uniform probability mass function on a product is the monadic
+ composition of the two coordinate-uniform probability mass functions. -/
+ theorem uniformOfFintype_prod_eq_bind
+     {α β : Type*} [Fintype α] [Nonempty α] [Fintype β] [Nonempty β] :
+-    PMF.uniformOfFintype (α × β) =
+-      (PMF.uniformOfFintype α).bind
+-        (fun a => (PMF.uniformOfFintype β).map fun b => (a, b)) := by
++    PMF.uniformOnType (α × β) =
++      (PMF.uniformOnType α).bind
++        (fun a => (PMF.uniformOnType β).map fun b => (a, b)) := by
+   classical
+   ext ab
+   rw [PMF.bind_apply]
+   rw [tsum_eq_single ab.1 (fun a ha => by
+     have hmap_zero :
+-        ((PMF.uniformOfFintype β).map (fun b => (a, b)) ab) = 0 := by
++        ((PMF.uniformOnType β).map (fun b => (a, b)) ab) = 0 := by
+       rw [PMF.map_apply]
+       rw [ENNReal.tsum_eq_zero]
+       intro b
+@@ -235,8 +235,8 @@
+         exact ha (congrArg Prod.fst h).symm)]
+     rw [hmap_zero, mul_zero])]
+   have hmap :
+-      ((PMF.uniformOfFintype β).map (fun b => (ab.1, b)) ab) =
+-        PMF.uniformOfFintype β ab.2 := by
++      ((PMF.uniformOnType β).map (fun b => (ab.1, b)) ab) =
++        PMF.uniformOnType β ab.2 := by
+     rw [PMF.map_apply]
+     rw [tsum_eq_single ab.2 (fun b hb => by
+       rw [ite_eq_right (by
+@@ -244,7 +244,7 @@
+         exact hb (congrArg Prod.snd h).symm)])]
+     simp
+   rw [hmap]
+-  simp only [PMF.uniformOfFintype_apply, Fintype.card_prod, Nat.cast_mul]
++  simp only [PMF.uniformOnType_apply, Fintype.card_prod, Nat.cast_mul]
+   exact ENNReal.mul_inv
+     (a := (Fintype.card α : ENNReal))
+     (b := (Fintype.card β : ENNReal))
+@@ -333,12 +333,12 @@
+ theorem uniformOfFintype_map_equiv
+     {α β : Type*} [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     (e : α ≃ β) :
+-    (PMF.uniformOfFintype α).map e = PMF.uniformOfFintype β := by
++    (PMF.uniformOnType α).map e = PMF.uniformOnType β := by
+   classical
+   ext b
+   rw [PMF.map_apply]
+   rw [tsum_eq_single (e.symm b)]
+-  · simp [PMF.uniformOfFintype_apply, Fintype.card_congr e]
++  · simp [PMF.uniformOnType_apply, Fintype.card_congr e]
+   · intro a ha
+     rw [ite_eq_right]
+     intro hb
+@@ -352,16 +352,16 @@
+     [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (e : α ≃ β) (f : α → M) :
+-    ∑ a : α, (PMF.uniformOfFintype α a).toReal • f a =
+-      ∑ b : β, (PMF.uniformOfFintype β b).toReal • f (e.symm b) := by
+-  calc
+-    ∑ a : α, (PMF.uniformOfFintype α a).toReal • f a =
+-        ∑ b : β, (((PMF.uniformOfFintype α).map e) b).toReal • f (e.symm b) := by
++    ∑ a : α, (PMF.uniformOnType α a).toReal • f a =
++      ∑ b : β, (PMF.uniformOnType β b).toReal • f (e.symm b) := by
++  calc
++    ∑ a : α, (PMF.uniformOnType α a).toReal • f a =
++        ∑ b : β, (((PMF.uniformOnType α).map e) b).toReal • f (e.symm b) := by
+           simpa using
+             (map_sum_smul
+-              (p := PMF.uniformOfFintype α) (e := e)
++              (p := PMF.uniformOnType α) (e := e)
+               (f := fun b : β => f (e.symm b))).symm
+-    _ = ∑ b : β, (PMF.uniformOfFintype β b).toReal • f (e.symm b) := by
++    _ = ∑ b : β, (PMF.uniformOnType β b).toReal • f (e.symm b) := by
+           rw [uniformOfFintype_map_equiv e]
+ 
+ /-- Split a finite sum weighted by the uniform PMF on a product into iterated
+@@ -370,9 +370,9 @@
+     [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (f : α → β → M) :
+-    ∑ ab : α × β, (PMF.uniformOfFintype (α × β) ab).toReal • f ab.1 ab.2 =
+-      ∑ a : α, (PMF.uniformOfFintype α a).toReal •
+-        ∑ b : β, (PMF.uniformOfFintype β b).toReal • f a b := by
++    ∑ ab : α × β, (PMF.uniformOnType (α × β) ab).toReal • f ab.1 ab.2 =
++      ∑ a : α, (PMF.uniformOnType α a).toReal •
++        ∑ b : β, (PMF.uniformOnType β b).toReal • f a b := by
+   rw [uniformOfFintype_prod_eq_bind]
+   rw [bind_sum_smul]
+   refine Finset.sum_congr rfl ?_
+@@ -387,21 +387,21 @@
+     [Finite β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (e : γ ≃ α × β) (f : α → M) :
+-    ∑ x : γ, (PMF.uniformOfFintype γ x).toReal • f (e x).1 =
+-      ∑ a : α, (PMF.uniformOfFintype α a).toReal • f a := by
++    ∑ x : γ, (PMF.uniformOnType γ x).toReal • f (e x).1 =
++      ∑ a : α, (PMF.uniformOnType α a).toReal • f a := by
+   classical
+   have := Fintype.ofFinite β
+   calc
+-    ∑ x : γ, (PMF.uniformOfFintype γ x).toReal • f (e x).1
++    ∑ x : γ, (PMF.uniformOnType γ x).toReal • f (e x).1
+         = ∑ ab : α × β,
+-            (PMF.uniformOfFintype (α × β) ab).toReal • f ab.1 := by
++            (PMF.uniformOnType (α × β) ab).toReal • f ab.1 := by
+           simpa using
+             (uniformOfFintype_sum_equiv_smul
+               (e := e) (f := fun x : γ => f (e x).1))
+-    _ = ∑ a : α, (PMF.uniformOfFintype α a).toReal •
+-          ∑ b : β, (PMF.uniformOfFintype β b).toReal • f a := by
++    _ = ∑ a : α, (PMF.uniformOnType α a).toReal •
++          ∑ b : β, (PMF.uniformOnType β b).toReal • f a := by
+           exact uniformOfFintype_prod_sum_smul (fun a (_ : β) => f a)
+-    _ = ∑ a : α, (PMF.uniformOfFintype α a).toReal • f a := by
++    _ = ∑ a : α, (PMF.uniformOnType α a).toReal • f a := by
+           refine Finset.sum_congr rfl ?_
+           intro a _
+           rw [sum_const_smul]
+@@ -414,8 +414,8 @@
+     [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (e : γ ≃ α × β) (f : β → M) :
+-    ∑ x : γ, (PMF.uniformOfFintype γ x).toReal • f (e x).2 =
+-      ∑ b : β, (PMF.uniformOfFintype β b).toReal • f b := by
++    ∑ x : γ, (PMF.uniformOnType γ x).toReal • f (e x).2 =
++      ∑ b : β, (PMF.uniformOnType β b).toReal • f b := by
+   classical
+   have := Fintype.ofFinite α
+   simpa using
+@@ -430,15 +430,15 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → γ) (e : α ≃ γ)
+     (h : ∀ a, g (m a) = e a) (f : γ → M) :
+-    ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (g (m a)) =
+-      ∑ c : γ, (PMF.uniformOfFintype γ c).toReal • f c := by
+-  calc
+-    ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (g (m a))
+-        = ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (e a) := by
++    ∑ a : α, (PMF.uniformOnType α a).toReal • f (g (m a)) =
++      ∑ c : γ, (PMF.uniformOnType γ c).toReal • f c := by
++  calc
++    ∑ a : α, (PMF.uniformOnType α a).toReal • f (g (m a))
++        = ∑ a : α, (PMF.uniformOnType α a).toReal • f (e a) := by
+           refine Finset.sum_congr rfl ?_
+           intro a _
+           rw [h a]
+-    _ = ∑ c : γ, (PMF.uniformOfFintype γ c).toReal • f c := by
++    _ = ∑ c : γ, (PMF.uniformOnType γ c).toReal • f c := by
+           simpa using
+             (uniformOfFintype_sum_equiv_smul
+               (e := e) (f := fun a : α => f (e a)))
+@@ -452,15 +452,15 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → γ) (e : α ≃ γ × δ)
+     (h : ∀ a, g (m a) = (e a).1) (f : γ → M) :
+-    ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (g (m a)) =
+-      ∑ c : γ, (PMF.uniformOfFintype γ c).toReal • f c := by
+-  calc
+-    ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (g (m a))
+-        = ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (e a).1 := by
++    ∑ a : α, (PMF.uniformOnType α a).toReal • f (g (m a)) =
++      ∑ c : γ, (PMF.uniformOnType γ c).toReal • f c := by
++  calc
++    ∑ a : α, (PMF.uniformOnType α a).toReal • f (g (m a))
++        = ∑ a : α, (PMF.uniformOnType α a).toReal • f (e a).1 := by
+           refine Finset.sum_congr rfl ?_
+           intro a _
+           rw [h a]
+-    _ = ∑ c : γ, (PMF.uniformOfFintype γ c).toReal • f c := by
++    _ = ∑ c : γ, (PMF.uniformOnType γ c).toReal • f c := by
+           exact uniformOfFintype_sum_equiv_fst_smul (e := e) (f := f)
+ 
+ /-- A uniform PMF-weighted sum pushed forward through a map has the second
+@@ -472,15 +472,15 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → δ) (e : α ≃ γ × δ)
+     (h : ∀ a, g (m a) = (e a).2) (f : δ → M) :
+-    ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (g (m a)) =
+-      ∑ d : δ, (PMF.uniformOfFintype δ d).toReal • f d := by
+-  calc
+-    ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (g (m a))
+-        = ∑ a : α, (PMF.uniformOfFintype α a).toReal • f (e a).2 := by
++    ∑ a : α, (PMF.uniformOnType α a).toReal • f (g (m a)) =
++      ∑ d : δ, (PMF.uniformOnType δ d).toReal • f d := by
++  calc
++    ∑ a : α, (PMF.uniformOnType α a).toReal • f (g (m a))
++        = ∑ a : α, (PMF.uniformOnType α a).toReal • f (e a).2 := by
+           refine Finset.sum_congr rfl ?_
+           intro a _
+           rw [h a]
+-    _ = ∑ d : δ, (PMF.uniformOfFintype δ d).toReal • f d := by
++    _ = ∑ d : δ, (PMF.uniformOnType δ d).toReal • f d := by
+           exact uniformOfFintype_sum_equiv_snd_smul (e := e) (f := f)
+ 
+ end PMF
+@@ -522,8 +522,8 @@
+     [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (e : α ≃ β) (f : α → M) :
+-    realWeightedSum (PMF.uniformOfFintype α) f =
+-      realWeightedSum (PMF.uniformOfFintype β) (fun b => f (e.symm b)) := by
++    realWeightedSum (PMF.uniformOnType α) f =
++      realWeightedSum (PMF.uniformOnType β) (fun b => f (e.symm b)) := by
+   simpa [realWeightedSum] using
+     uniformOfFintype_sum_equiv_smul (e := e) (f := f)
+ 
+@@ -533,9 +533,9 @@
+     [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (f : α → β → M) :
+-    realWeightedSum (PMF.uniformOfFintype (α × β)) (fun ab => f ab.1 ab.2) =
+-      realWeightedSum (PMF.uniformOfFintype α)
+-        (fun a => realWeightedSum (PMF.uniformOfFintype β) (fun b => f a b)) := by
++    realWeightedSum (PMF.uniformOnType (α × β)) (fun ab => f ab.1 ab.2) =
++      realWeightedSum (PMF.uniformOnType α)
++        (fun a => realWeightedSum (PMF.uniformOnType β) (fun b => f a b)) := by
+   simpa [realWeightedSum] using
+     uniformOfFintype_prod_sum_smul (f := f)
+ 
+@@ -547,8 +547,8 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → γ) (e : α ≃ γ)
+     (h : ∀ a, g (m a) = e a) (f : γ → M) :
+-    realWeightedSum (PMF.uniformOfFintype α) (fun a => f (g (m a))) =
+-      realWeightedSum (PMF.uniformOfFintype γ) f := by
++    realWeightedSum (PMF.uniformOnType α) (fun a => f (g (m a))) =
++      realWeightedSum (PMF.uniformOnType γ) f := by
+   simpa [realWeightedSum] using
+     uniformOfFintype_sum_factor_equiv_smul
+       (m := m) (g := g) (e := e) (h := h) (f := f)
+@@ -562,8 +562,8 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → γ) (e : α ≃ γ × δ)
+     (h : ∀ a, g (m a) = (e a).1) (f : γ → M) :
+-    realWeightedSum (PMF.uniformOfFintype α) (fun a => f (g (m a))) =
+-      realWeightedSum (PMF.uniformOfFintype γ) f := by
++    realWeightedSum (PMF.uniformOnType α) (fun a => f (g (m a))) =
++      realWeightedSum (PMF.uniformOnType γ) f := by
+   simpa [realWeightedSum] using
+     uniformOfFintype_sum_factor_equiv_fst_smul
+       (m := m) (g := g) (e := e) (h := h) (f := f)
+@@ -577,8 +577,8 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → δ) (e : α ≃ γ × δ)
+     (h : ∀ a, g (m a) = (e a).2) (f : δ → M) :
+-    realWeightedSum (PMF.uniformOfFintype α) (fun a => f (g (m a))) =
+-      realWeightedSum (PMF.uniformOfFintype δ) f := by
++    realWeightedSum (PMF.uniformOnType α) (fun a => f (g (m a))) =
++      realWeightedSum (PMF.uniformOnType δ) f := by
+   simpa [realWeightedSum] using
+     uniformOfFintype_sum_factor_equiv_snd_smul
+       (m := m) (g := g) (e := e) (h := h) (f := f)
+@@ -648,7 +648,7 @@
+ theorem totalVariationDistance_uniformOfFintype_uniformOfFinset_eq
+     {α : Type*} [Fintype α] [Nonempty α]
+     (s : Finset α) (hs : s.Nonempty) :
+-    totalVariationDistance (PMF.uniformOfFintype α) (PMF.uniformOfFinset s hs) =
++    totalVariationDistance (PMF.uniformOnType α) (PMF.uniformOfFinset s hs) =
+       1 - (s.card : MIPStarRE.LDT.Error) / (Fintype.card α : MIPStarRE.LDT.Error) := by
+   classical
+   have hs_card_ne_nat : s.card ≠ 0 := Finset.card_ne_zero.mpr hs
+@@ -669,24 +669,24 @@
+         (s.card : MIPStarRE.LDT.Error)⁻¹ := by
+     simpa [one_div] using hweight_le
+   let g : α → MIPStarRE.LDT.Error := fun a =>
+-    max 0 ((PMF.uniformOfFinset s hs a).toReal - (PMF.uniformOfFintype α a).toReal)
++    max 0 ((PMF.uniformOfFinset s hs a).toReal - (PMF.uniformOnType α a).toReal)
+   have hg_outside : ∀ a, a ∉ s → g a = 0 := by
+     intro a ha
+-    simp [g, PMF.uniformOfFintype_apply, PMF.uniformOfFinset_apply, ha,
++    simp [g, PMF.uniformOnType_apply, PMF.uniformOfFinset_apply, ha,
+       ENNReal.toReal_inv, ENNReal.toReal_natCast]
+   have hg_inside :
+       ∀ a ∈ s, g a =
+         1 / (s.card : MIPStarRE.LDT.Error) -
+           1 / (Fintype.card α : MIPStarRE.LDT.Error) := by
+     intro a ha
+-    simp [g, PMF.uniformOfFintype_apply, PMF.uniformOfFinset_apply, ha,
++    simp [g, PMF.uniformOnType_apply, PMF.uniformOfFinset_apply, ha,
+       ENNReal.toReal_inv, ENNReal.toReal_natCast,
+       max_eq_right (sub_nonneg.mpr hweight_inv_le)]
+   calc
+-    totalVariationDistance (PMF.uniformOfFintype α) (PMF.uniformOfFinset s hs)
++    totalVariationDistance (PMF.uniformOnType α) (PMF.uniformOfFinset s hs)
+         = ∑ a : α, g a := by
+           exact totalVariationDistance_eq_sum_max_sub
+-            (PMF.uniformOfFintype α) (PMF.uniformOfFinset s hs)
++            (PMF.uniformOnType α) (PMF.uniformOfFinset s hs)
+     _ = ∑ a ∈ s, g a := by
+           exact (Finset.sum_subset (Finset.subset_univ s)
+             (fun a _ ha => hg_outside a ha)).symm
+--- a/MIPStarRE/LDT/Basic/PMFUniformAverages.lean
++++ b/MIPStarRE/LDT/Basic/PMFUniformAverages.lean
+@@ -43,22 +43,22 @@
+     [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (f : α → β → M) :
+-    realWeightedSum (PMF.uniformOfFintype α)
+-        (fun a => realWeightedSum (PMF.uniformOfFintype β) (fun b => f a b)) =
+-      realWeightedSum (PMF.uniformOfFintype β)
+-        (fun b => realWeightedSum (PMF.uniformOfFintype α) (fun a => f a b)) := by
++    realWeightedSum (PMF.uniformOnType α)
++        (fun a => realWeightedSum (PMF.uniformOnType β) (fun b => f a b)) =
++      realWeightedSum (PMF.uniformOnType β)
++        (fun b => realWeightedSum (PMF.uniformOnType α) (fun a => f a b)) := by
+   calc
+-    realWeightedSum (PMF.uniformOfFintype α)
+-        (fun a => realWeightedSum (PMF.uniformOfFintype β) (fun b => f a b))
+-        = realWeightedSum (PMF.uniformOfFintype (α × β))
++    realWeightedSum (PMF.uniformOnType α)
++        (fun a => realWeightedSum (PMF.uniformOnType β) (fun b => f a b))
++        = realWeightedSum (PMF.uniformOnType (α × β))
+             (fun ab => f ab.1 ab.2) := by
+           exact (realWeightedSum_uniformOfFintype_prod (f := f)).symm
+-    _ = realWeightedSum (PMF.uniformOfFintype (β × α))
++    _ = realWeightedSum (PMF.uniformOnType (β × α))
+           (fun ba => f ba.2 ba.1) := by
+           exact realWeightedSum_uniformOfFintype_equiv
+             (e := Equiv.prodComm α β) (f := fun ab : α × β => f ab.1 ab.2)
+-    _ = realWeightedSum (PMF.uniformOfFintype β)
+-          (fun b => realWeightedSum (PMF.uniformOfFintype α) (fun a => f a b)) := by
++    _ = realWeightedSum (PMF.uniformOnType β)
++          (fun b => realWeightedSum (PMF.uniformOnType α) (fun a => f a b)) := by
+           exact realWeightedSum_uniformOfFintype_prod
+             (α := β) (β := α) (f := fun b a => f a b)
+ 
+@@ -68,9 +68,9 @@
+     [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (f : α → β → M) :
+-    realWeightedSum (PMF.uniformOfFintype (α × β)) (fun ab => f ab.1 ab.2) =
+-      realWeightedSum (PMF.uniformOfFintype β)
+-        (fun b => realWeightedSum (PMF.uniformOfFintype α) (fun a => f a b)) := by
++    realWeightedSum (PMF.uniformOnType (α × β)) (fun ab => f ab.1 ab.2) =
++      realWeightedSum (PMF.uniformOnType β)
++        (fun b => realWeightedSum (PMF.uniformOnType α) (fun a => f a b)) := by
+   rw [realWeightedSum_uniformOfFintype_prod (f := f)]
+   exact realWeightedSum_uniformOfFintype_comm f
+ 
+@@ -82,17 +82,17 @@
+     [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (e : γ ≃ α × β) (f : γ → M) :
+-    realWeightedSum (PMF.uniformOfFintype γ) f =
+-      realWeightedSum (PMF.uniformOfFintype α)
+-        (fun a => realWeightedSum (PMF.uniformOfFintype β)
++    realWeightedSum (PMF.uniformOnType γ) f =
++      realWeightedSum (PMF.uniformOnType α)
++        (fun a => realWeightedSum (PMF.uniformOnType β)
+           (fun b => f (e.symm (a, b)))) := by
+   calc
+-    realWeightedSum (PMF.uniformOfFintype γ) f =
+-        realWeightedSum (PMF.uniformOfFintype (α × β))
++    realWeightedSum (PMF.uniformOnType γ) f =
++        realWeightedSum (PMF.uniformOnType (α × β))
+           (fun ab => f (e.symm ab)) := by
+           exact realWeightedSum_uniformOfFintype_equiv (e := e) (f := f)
+-    _ = realWeightedSum (PMF.uniformOfFintype α)
+-          (fun a => realWeightedSum (PMF.uniformOfFintype β)
++    _ = realWeightedSum (PMF.uniformOnType α)
++          (fun a => realWeightedSum (PMF.uniformOnType β)
+             (fun b => f (e.symm (a, b)))) := by
+           exact realWeightedSum_uniformOfFintype_prod
+             (f := fun a b => f (e.symm (a, b)))
+@@ -106,9 +106,9 @@
+     [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (e : γ ≃ α × β) (f : γ → M) :
+-    realWeightedSum (PMF.uniformOfFintype γ) f =
+-      realWeightedSum (PMF.uniformOfFintype β)
+-        (fun b => realWeightedSum (PMF.uniformOfFintype α)
++    realWeightedSum (PMF.uniformOnType γ) f =
++      realWeightedSum (PMF.uniformOnType β)
++        (fun b => realWeightedSum (PMF.uniformOnType α)
+           (fun a => f (e.symm (a, b)))) := by
+   rw [realWeightedSum_uniformOfFintype_equiv_prod (e := e) (f := f)]
+   exact realWeightedSum_uniformOfFintype_comm (fun a b => f (e.symm (a, b)))
+@@ -121,8 +121,8 @@
+     [Finite β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (e : γ ≃ α × β) (f : α → M) :
+-    realWeightedSum (PMF.uniformOfFintype γ) (fun x => f (e x).1) =
+-      realWeightedSum (PMF.uniformOfFintype α) f := by
++    realWeightedSum (PMF.uniformOnType γ) (fun x => f (e x).1) =
++      realWeightedSum (PMF.uniformOnType α) f := by
+   simpa [realWeightedSum] using
+     uniformOfFintype_sum_equiv_fst_smul (e := e) (f := f)
+ 
+@@ -134,8 +134,8 @@
+     [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (e : γ ≃ α × β) (f : β → M) :
+-    realWeightedSum (PMF.uniformOfFintype γ) (fun x => f (e x).2) =
+-      realWeightedSum (PMF.uniformOfFintype β) f := by
++    realWeightedSum (PMF.uniformOnType γ) (fun x => f (e x).2) =
++      realWeightedSum (PMF.uniformOnType β) f := by
+   simpa [realWeightedSum] using
+     uniformOfFintype_sum_equiv_snd_smul (e := e) (f := f)
+ 
+@@ -145,8 +145,8 @@
+     [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (f : α → M) :
+-    realWeightedSum (PMF.uniformOfFintype (α × β)) (fun ab => f ab.1) =
+-      realWeightedSum (PMF.uniformOfFintype α) f := by
++    realWeightedSum (PMF.uniformOnType (α × β)) (fun ab => f ab.1) =
++      realWeightedSum (PMF.uniformOnType α) f := by
+   simpa using
+     realWeightedSum_uniformOfFintype_equiv_fst
+       (e := Equiv.refl (α × β)) (f := f)
+@@ -157,8 +157,8 @@
+     [Fintype α] [Nonempty α] [Fintype β] [Nonempty β]
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (f : β → M) :
+-    realWeightedSum (PMF.uniformOfFintype (α × β)) (fun ab => f ab.2) =
+-      realWeightedSum (PMF.uniformOfFintype β) f := by
++    realWeightedSum (PMF.uniformOnType (α × β)) (fun ab => f ab.2) =
++      realWeightedSum (PMF.uniformOnType β) f := by
+   simpa using
+     realWeightedSum_uniformOfFintype_equiv_snd
+       (e := Equiv.refl (α × β)) (f := f)
+@@ -171,8 +171,8 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → γ) (e : α ≃ γ)
+     (h : ∀ a, g (m a) = e a) (f : γ → M) :
+-    realWeightedSum ((PMF.uniformOfFintype α).map m) (fun b => f (g b)) =
+-      realWeightedSum (PMF.uniformOfFintype γ) f := by
++    realWeightedSum ((PMF.uniformOnType α).map m) (fun b => f (g b)) =
++      realWeightedSum (PMF.uniformOnType γ) f := by
+   rw [realWeightedSum_map]
+   exact realWeightedSum_uniformOfFintype_factor_equiv
+     (m := m) (g := g) (e := e) (h := h) (f := f)
+@@ -187,8 +187,8 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → γ) (e : α ≃ γ × δ)
+     (h : ∀ a, g (m a) = (e a).1) (f : γ → M) :
+-    realWeightedSum ((PMF.uniformOfFintype α).map m) (fun b => f (g b)) =
+-      realWeightedSum (PMF.uniformOfFintype γ) f := by
++    realWeightedSum ((PMF.uniformOnType α).map m) (fun b => f (g b)) =
++      realWeightedSum (PMF.uniformOnType γ) f := by
+   rw [realWeightedSum_map]
+   exact realWeightedSum_uniformOfFintype_factor_equiv_fst
+     (m := m) (g := g) (e := e) (h := h) (f := f)
+@@ -203,8 +203,8 @@
+     [AddCommMonoid M] [Module MIPStarRE.LDT.Error M]
+     (m : α → β) (g : β → δ) (e : α ≃ γ × δ)
+     (h : ∀ a, g (m a) = (e a).2) (f : δ → M) :
+-    realWeightedSum ((PMF.uniformOfFintype α).map m) (fun b => f (g b)) =
+-      realWeightedSum (PMF.uniformOfFintype δ) f := by
++    realWeightedSum ((PMF.uniformOnType α).map m) (fun b => f (g b)) =
++      realWeightedSum (PMF.uniformOnType δ) f := by
+   rw [realWeightedSum_map]
+   exact realWeightedSum_uniformOfFintype_factor_equiv_snd
+     (m := m) (g := g) (e := e) (h := h) (f := f)
+--- a/MIPStarRE/LDT/CommutativityPoints/Defs.lean
++++ b/MIPStarRE/LDT/CommutativityPoints/Defs.lean
+@@ -159,7 +159,7 @@
+     [FieldModel params.q] :
+     (pointWithDiagonalLineDistribution params).toPMF
+       (pointWithDiagonalLineDistribution_isProbability params) =
+-        PMF.uniformOfFintype (PointDiagonalLineQuestion params) := by
++        PMF.uniformOnType (PointDiagonalLineQuestion params) := by
+   simpa [pointWithDiagonalLineDistribution] using
+     uniformDistribution_toPMF (PointDiagonalLineQuestion params)
+ 
+@@ -202,7 +202,7 @@
+     [FieldModel params.q] :
+     (pointPairSharedDiagonalLineDistribution params).toPMF
+       (pointPairSharedDiagonalLineDistribution_isProbability params) =
+-        (PMF.uniformOfFintype (PointPairQuestion params × Fq params)).map
++        (PMF.uniformOnType (PointPairQuestion params × Fq params)).map
+           (sharedDiagonalLineQuestionOfPointPair params) := by
+   simpa [pointPairSharedDiagonalLineDistribution, uniformDistribution_toPMF] using
+     Distribution.toPMF_map
+--- a/MIPStarRE/LDT/ExpansionHypercubeGraph/Defs/Core.lean
++++ b/MIPStarRE/LDT/ExpansionHypercubeGraph/Defs/Core.lean
+@@ -95,7 +95,7 @@
+ uniform PMF on its finite sample space. -/
+ theorem rerandomizeCoord_toPMF (params : Parameters) :
+     (rerandomizeCoord params).toPMF (rerandomizeCoord_isProbability params) =
+-      (PMF.uniformOfFintype (RerandomizeCoordSample params)).map
++      (PMF.uniformOnType (RerandomizeCoordSample params)).map
+         (rerandomizeCoordSampleToPair params) := by
+   simpa [rerandomizeCoord, uniformDistribution_toPMF] using
+     Distribution.toPMF_map (uniformDistribution (RerandomizeCoordSample params))
+@@ -137,7 +137,7 @@
+     simp [RerandomizeCoordSample, hypercubeVertexCount, Fintype.card_fin]
+   rw [avgOver_rerandomizeCoord_eq_uniform_sample]
+   rw [avgOver_uniform_eq_pmf_sum]
+-  simp only [PMF.uniformOfFintype_apply, ENNReal.toReal_inv, ENNReal.toReal_natCast]
++  simp only [PMF.uniformOnType_apply, ENNReal.toReal_inv, ENNReal.toReal_natCast]
+   rw [hcard]
+   symm
+   calc
+--- a/MIPStarRE/LDT/GlobalVariance/Defs/Core.lean
++++ b/MIPStarRE/LDT/GlobalVariance/Defs/Core.lean
+@@ -159,7 +159,7 @@
+ answer type. -/
+ theorem polynomialDistribution_toPMF (params : Parameters) [FieldModel params.q] :
+     (polynomialDistribution params).toPMF (polynomialDistribution_isProbability params) =
+-      PMF.uniformOfFintype (Polynomial params) := by
++      PMF.uniformOnType (Polynomial params) := by
+   simpa [polynomialDistribution] using
+     uniformDistribution_toPMF (Polynomial params)
+ 
+--- a/MIPStarRE/LDT/GlobalVariance/Theorems/SelfConsistencyTransport/Utilities.lean
++++ b/MIPStarRE/LDT/GlobalVariance/Theorems/SelfConsistencyTransport/Utilities.lean
+@@ -164,7 +164,7 @@
+           simp [rerandomizeCoordWeight_colSum]
+     _ = avgOver (uniformDistribution (Point params)) f := by
+           rw [avgOver_uniform_eq_pmf_sum]
+-          simp [hypercubeVertexCount, PMF.uniformOfFintype_apply]
++          simp [hypercubeVertexCount, PMF.uniformOnType_apply]
+ 
+ /-- The right tensor of the square-root polynomial weight is a contraction.
+ 
+--- a/MIPStarRE/LDT/MainInductionStep/Theorems/InductionParameterBounds/Averaging.lean
++++ b/MIPStarRE/LDT/MainInductionStep/Theorems/InductionParameterBounds/Averaging.lean
+@@ -37,7 +37,7 @@
+       Real.rpow (avgOver (uniformDistribution α) f) (1 / (n : Error)) := by
+   rw [avgOver_uniform_eq_pmf_realWeightedSum, avgOver_uniform_eq_pmf_realWeightedSum]
+   exact PMF.realWeightedSum_rpow_one_div_le_rpow
+-    (p := PMF.uniformOfFintype α) (f := f) (n := n) hn hf
++    (p := PMF.uniformOnType α) (f := f) (n := n) hn hf
+ 
+ /-- Internal helper: `m · (sliceConditioningLoss · x)^c ≤ m_next · x^c` for `c ≤ 1`.
+ 
+--- a/MIPStarRE/LDT/Pasting/Sandwich/GHatSandwich.lean
++++ b/MIPStarRE/LDT/Pasting/Sandwich/GHatSandwich.lean
+@@ -140,6 +140,7 @@
+                     gHatTupleOutcomeTail ((Fin.consEquiv α) p) = p.2 := by
+                   funext i
+                   rfl
++                simp only [Fin.consEquiv_apply] at htail
+                 simp [gHatHalfProductOutcomeOperator, htail,
+                   Matrix.conjTranspose_mul,
+                   Matrix.mul_assoc, (gHatIdxMeas params family (xs 0)).outcome_hermitian])
+--- a/MIPStarRE/LDT/Preliminaries/Polynomials.lean
++++ b/MIPStarRE/LDT/Preliminaries/Polynomials.lean
+@@ -1,6 +1,7 @@
+ module
+ 
+ public import Mathlib.Algebra.MvPolynomial.SchwartzZippel
++public import Mathlib.Algebra.Order.Ring.NNRat
+ public import Mathlib.Algebra.MvPolynomial.CommRing
+ public import Mathlib.RingTheory.MvPolynomial.Basic
+ 
+@@ -103,7 +104,7 @@
+             (MvPolynomial.schwartz_zippel_totalDegree
+               (n := m) (p := g - h) hsub_ne (Finset.univ : Finset K))
+     _ ≤ d / Fintype.card K := by
+-          gcongr
++          exact div_le_div_of_nonneg_right (Nat.cast_le.mpr hsub_deg) (Nat.cast_nonneg _)
+ 
+ /-- Schwartz-Zippel for the paper's low-individual-degree class
+ `\polyfunc{m}{q}{d}`. -/
